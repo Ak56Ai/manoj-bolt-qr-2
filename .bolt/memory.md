@@ -2,13 +2,11 @@
 
 ## Product intent & audience
 
-- BioQR: digital resume / contact-sharing profile platform (Vite + React).
-- Users build modular biodata profiles and share public links (QR implied by name).
-- Audience: individuals wanting a shareable digital identity with privacy controls.
-- Full product site: marketing homepage, How to Use, Connect with People, Share QR docs, Integrations (public links/API), Jobs, Pricing, About Us — 5–6+ sections per page.
-- Resume PDF download is a core feature, available from public profile pages and shared-link viewer.
-- User wants resume templates to look like www.resume.io-style polished designs; Classic template redesigned to match a user-provided reference image.
-- Public `/p/...` profile pages must render as a full resume (education, work experience, about, website/location, contacts, social links, selected template), not contact-only.
+- BioQR: shared-identity platform with a two-folder monorepo — mobile app (already working) and web app (Vite + React); both must use the same Supabase database via identical `.env` Supabase variables.
+- Core flow: user signs up, builds a biodata profile (personal details, work experience, education), and shares via QR/link at three visibility tiers: contact card, short bio, full resume. Viewers see name, phone, etc., can save contact, call/WhatsApp/email.
+- Profile captures address/location data so users can be tracked by area (user mentioned parents' name, area, pin code).
+- Users can download resume as PDF, save QR codes, and view/update profile picture in a pop-up.
+- Full product site remains: marketing homepage, How to Use, Connect with People, Share QR docs, Integrations, Jobs, Pricing, About Us.
 
 ## Brand personality & voice
 
@@ -18,29 +16,29 @@
 
 ## Visual design & UX direction
 
-- Lime-and-black palette for site; Classic resume template: two-column layout with dark sidebar, circular profile photo/initials, yellow accent line, uppercase section headings, timeline-style Experience/Education entries.
-- Dashboard sections (registry pattern): Basic Info (completion %, square avatar), Social Links (URL hints, reordering), Education, Work Experience (entry cap 20), Resume PDF tab.
-- Marketing pages: hero, feature grids, CTAs, step-by-step guides, plan comparison tables, team/values sections.
+- Lime-and-black palette for site; Classic resume template: two-column layout, dark sidebar, circular photo/initials, yellow accent line, uppercase headings, timeline-style entries.
+- Dashboard sections (registry pattern): Basic Info (completion %, avatar), Social Links (reordering), Education, Work Experience (cap 20), Resume PDF tab.
 - Responsive, accessible patterns; production-quality visuals throughout.
 
 ## Decisions, constraints & rationale
 
-- Supabase backend with RLS and ownership policies; callable helpers and inherited privileges locked down.
-- Public-profile RPC intentionally callable without login (accepted warning).
-- Public profile RPC updated to return visible resume sections (education, work history, etc.) alongside contact data; viewer respects owner visibility settings — hidden/empty sections are omitted.
+- Web app's missing `.env` recreated with the same Supabase URL/key as the mobile app; both apps now share one database (all 14 migrations already applied — profiles, social links, education, work experience, templates, sharing tokens, public-profile viewing).
+- Production build and type check pass cleanly on web app.
+- DB lacks dedicated fields for parents' names and PIN code; user was told address can hold pin code, and that separate trackable fields can be added on request — awaiting confirmation.
+- Web project has a Vercel deployment config; user said "deploy on worker" (hosting target ambiguous); env vars must also be set in hosting dashboard for production.
+- QR share links are time-limited at three tiers (contact only / short bio / full resume).
+- Public-profile RPC callable without login (accepted warning); viewer respects owner visibility settings, hidden/empty sections omitted.
 - Local SQL directory not written; migrations applied via the database migration tool only.
-- Avatar upload size/type limits enforced server-side.
-- Password-reset flow surfaces errors to the user.
-- Auth provider separated from exported hook (Fast Refresh fix).
+- Avatar upload size/type limits enforced server-side; auth provider separated from exported hook (Fast Refresh fix).
 - Shared model type layer; modular registry pattern for dashboard sections.
-- PDF: generated in-browser via a PDF library, code-split so it loads only on download. Classic PDF export matches live template style; content flows across multiple pages (no fixed one-page limit); footer shows actual page number. Shared footer API callers updated for compatibility.
-- Verify Lucide icon names exist (nonexistent e.g. `CheckClock` caused a dashboard crash); removed unused calendar icon after redesign.
-- TS checks, lint (4 harmless dev-mode warnings), and production build pass cleanly.
+- PDF generated in-browser, code-split; multi-page flow, footer shows real page numbers.
+- Verify Lucide icon names exist (nonexistent icons caused crashes).
 
 ## Open questions & assumptions
 
-- Other resume templates (beyond Classic) may need similar resume.io-style redesigns and multi-page support — not yet requested explicitly.
-- QR code generation/sharing mechanism not confirmed beyond naming and a "Share QR" docs page.
+- Whether to add dedicated DB fields for parents' names and PIN code (for area-based filtering) — user has not confirmed.
+- Deployment target unclear ("on worker"); Vercel config exists — may need clarification.
 - Exact avatar size/type limits not specified.
-- Profile visibility toggle scope (field-level vs section-level) partially confirmed: education/work visibility is respected on public pages; finer field-level scope not detailed.
-- Pricing page content appears placeholder/marketing copy — billing backend not confirmed.
+- Field-level visibility scope beyond section-level not detailed.
+- Pricing page content appears placeholder — billing backend not confirmed.
+- Non-Classic resume templates may need resume.io-style redesigns — not yet requested.
