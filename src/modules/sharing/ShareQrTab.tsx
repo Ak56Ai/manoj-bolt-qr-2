@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Link2Off, QrCode, Share2 } from 'lucide-react';
+import { Check, Copy, Download, Eye, Link2Off, QrCode, Share2 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '@/core/supabase/client';
 import { useAuth } from '@/core/auth/useAuth';
@@ -13,9 +13,10 @@ interface ShareTokenRow {
   token: string;
   level: ShareLevel;
   created_at: string;
-  expires_at: string;
+  expires_at: string | null;
   view_count: number;
   revoked: boolean;
+  is_permanent: boolean;
 }
 
 const LEVEL_OPTIONS: {
@@ -62,7 +63,8 @@ const LEVEL_LABELS: Record<ShareLevel, string> = {
   full_resume: 'Full resume',
 };
 
-function formatDateTime(iso: string) {
+function formatDateTime(iso: string | null) {
+  if (!iso) return 'Never expires';
   try {
     return new Date(iso).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   } catch {
@@ -90,7 +92,9 @@ export default function ShareQrTab() {
     full_resume: 15,
   });
   const [tokens, setTokens] = useState<ShareTokenRow[]>([]);
-  const [activeToken, setActiveToken] = useState<{ token: string; expiresAt: string } | null>(null);
+  const [makePermanent, setMakePermanent] = useState(false);
+  const [activeToken, setActiveToken] = useState<{ token: string; expiresAt: string | null } | null>(null);
+  const [showQrToken, setShowQrToken] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -102,7 +106,7 @@ export default function ShareQrTab() {
     if (!user) return;
     supabase
       .from('share_tokens')
-      .select('token,level,created_at,expires_at,view_count,revoked')
+      .select('token,level,created_at,expires_at,view_count,revoked,is_permanent')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .then(({ data: rows, error: fetchError }) => {
@@ -118,9 +122,9 @@ export default function ShareQrTab() {
   }, []);
 
   const activeExpiryLabel = activeToken
-    ? countdownLabel(activeToken.expiresAt)
+    ? (activeToken.expiresAt ? countdownLabel(activeToken.expiresAt) : '')
     : '';
-  const activeExpired = activeToken ? new Date(activeToken.expiresAt).getTime() <= now : false;
+  const activeExpired = activeToken?.expiresAt ? new Date(activeToken.expiresAt).getTime() <= now : false;
 
   function showToast(message: string) {
     setToast(message);
@@ -135,14 +139,16 @@ export default function ShareQrTab() {
     const { data: result, error: rpcError } = await supabase.rpc('create_share_token', {
       p_level: selectedLevel,
       p_ttl_minutes: minutes,
+      p_is_permanent: makePermanent,
     });
     setGenerating(false);
     if (rpcError || !result) {
       setError('Could not create the share link. Please try again.');
       return;
     }
-    const payload = result as { token: string; expires_at: string };
+    const payload = result as { token: string; expires_at: string | null; is_permanent: boolean };
     setActiveToken({ token: payload.token, expiresAt: payload.expires_at });
+    setShowQrToken(payload.token);
     setCopied(false);
     showToast('Share link ready.');
     setTokens((prev) => [
@@ -153,6 +159,7 @@ export default function ShareQrTab() {
         expires_at: payload.expires_at,
         view_count: 0,
         revoked: false,
+        is_permanent: payload.is_permanent ?? makePermanent,
       },
       ...prev,
     ]);
@@ -185,7 +192,7 @@ export default function ShareQrTab() {
       setError('Could not revoke that share. Please try again.');
       supabase
         .from('share_tokens')
-        .select('token,level,created_at,expires_at,view_count,revoked')
+        .select('token,level,created_at,expires_at,view_count,revoked,is_permanent')
         .eq('user_id', user?.id ?? '')
         .order('created_at', { ascending: false })
         .then(({ data: rows }) => setTokens((rows ?? []) as ShareTokenRow[]));
@@ -282,10 +289,19 @@ export default function ShareQrTab() {
         })}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5 flex flex-wrap items-center gap-4">
         <Button type="button" variant="primary" onClick={generate} disabled={generating}>
           <QrCode size={16} /> {generating ? 'Creating…' : 'Generate QR'}
         </Button>
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-black/70">
+          <input
+            type="checkbox"
+            checked={makePermanent}
+            onChange={(event) => setMakePermanent(event.target.checked)}
+            className="h-4 w-4 accent-black"
+          />
+          Permanent (never expires)
+        </label>
       </div>
 
       {activeToken && (
@@ -307,7 +323,11 @@ export default function ShareQrTab() {
               </span>
             </div>
             <p className={`font-display text-xl font-bold ${activeExpired ? 'text-black/40' : ''}`}>
-              {activeExpired ? 'This link has expired' : `Expires in ${activeExpiryLabel}`}
+              {activeToken.expiresAt === null
+                ? 'Permanent link — never expires'
+                : activeExpired
+                  ? 'This link has expired'
+                  : `Expires in ${activeExpiryLabel}`}
             </p>
             <div className="mt-3 break-all rounded-xl bg-bq-bg px-3 py-2 text-xs font-medium text-black/60">
               {`${window.location.origin}/s/${activeToken.token}`}
@@ -341,24 +361,83 @@ export default function ShareQrTab() {
         ) : (
           <ul className="space-y-3">
             {tokens.map((row) => {
-              const expired = new Date(row.expires_at).getTime() <= now;
+              const expired = !row.is_permanent && row.expires_at !== null && new Date(row.expires_at).getTime() <= now;
+              const showQr = showQrToken === row.token;
               return (
-                <li
-                  key={row.token}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm"
-                >
-                  <span className="rounded-full bg-bq-bg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-black/60">
-                    {LEVEL_LABELS[row.level] ?? row.level}
-                  </span>
-                  <span className="text-xs text-black/50">Created {formatDateTime(row.created_at)}</span>
-                  <span className={`text-xs ${expired ? 'text-red-600' : 'text-black/50'}`}>
-                    {expired ? 'Expired' : `Expires ${formatDateTime(row.expires_at)}`}
-                  </span>
-                  <span className="text-xs text-black/50">{row.view_count} views</span>
-                  {!expired && !row.revoked && (
-                    <Button type="button" variant="ghost" size="sm" className="ml-auto gap-1 text-xs" onClick={() => revoke(row.token)}>
-                      <Link2Off size={13} /> Revoke
-                    </Button>
+                <li key={row.token} className="rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <span className="rounded-full bg-bq-bg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-black/60">
+                      {LEVEL_LABELS[row.level] ?? row.level}
+                    </span>
+                    {row.is_permanent && (
+                      <span className="rounded-full bg-lime-200 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-black/70">
+                        Permanent
+                      </span>
+                    )}
+                    <span className="text-xs text-black/50">Created {formatDateTime(row.created_at)}</span>
+                    <span className={`text-xs ${expired ? 'text-red-600' : 'text-black/50'}`}>
+                      {row.is_permanent ? 'Never expires' : expired ? 'Expired' : `Expires ${formatDateTime(row.expires_at)}`}
+                    </span>
+                    <span className="text-xs text-black/50">{row.view_count} views</span>
+                    <span className="ml-auto flex items-center gap-1">
+                      {!expired && !row.revoked && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="gap-1 text-xs"
+                            onClick={() => setShowQrToken(showQr ? null : row.token)}
+                          >
+                            <Eye size={13} /> {showQr ? 'Hide QR' : 'Show QR'}
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => revoke(row.token)}>
+                            <Link2Off size={13} /> Revoke
+                          </Button>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  {showQr && (
+                    <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl bg-bq-bg p-4">
+                      <div className="rounded-xl bg-white p-2">
+                        <QRCodeCanvas
+                          data-qr-token={row.token}
+                          value={`${window.location.origin}/s/${row.token}`}
+                          size={150}
+                          bgColor="#ffffff"
+                          fgColor="#0d0d0d"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="break-all text-xs font-medium text-black/60">{`${window.location.origin}/s/${row.token}`}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="dark"
+                            size="sm"
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.download = `bioqr-share-${row.token.slice(0, 8)}.png`;
+                              link.href = (
+                                document.querySelector<HTMLCanvasElement>(`[data-qr-token="${row.token}"]`) ?? canvasRef.current
+                              )?.toDataURL('image/png') ?? '';
+                              if (link.href) link.click();
+                            }}
+                          >
+                            <Download size={14} /> Download PNG
+                          </Button>
+                          <a
+                            href={`/s/${row.token}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-semibold text-black/55 hover:bg-black/5 hover:text-black"
+                          >
+                            <Share2 size={14} /> Open
+                          </a>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </li>
               );

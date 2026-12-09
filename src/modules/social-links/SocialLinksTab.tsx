@@ -98,13 +98,14 @@ export default function SocialLinksTab() {
           return <div key={link.id} className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-lime-200"><Icon size={16} /></div>
-              <select value={link.platform} onChange={(event) => updateLink(link.id, { platform: event.target.value as SocialPlatform })} className="min-w-0 flex-1 rounded-xl border border-black/10 bg-bq-bg px-3 py-2 text-sm font-semibold outline-none focus:border-black focus:ring-4 focus:ring-lime-200">{PLATFORMS.map((platform) => <option key={platform}>{platform}</option>)}</select>
+              <select value={PLATFORMS.includes(link.platform) ? link.platform : 'Other'} onChange={(event) => updateLink(link.id, { platform: event.target.value as SocialPlatform })} className="min-w-0 flex-1 rounded-xl border border-black/10 bg-bq-bg px-3 py-2 text-sm font-semibold outline-none focus:border-black focus:ring-4 focus:ring-lime-200">{PLATFORMS.map((platform) => <option key={platform}>{platform}</option>)}</select>
               <div className="hidden sm:block"><Toggle label="Visible" checked={link.visible} onChange={(value) => updateLink(link.id, { visible: value })} /></div>
               <button type="button" onClick={() => moveLink(index, -1)} disabled={index === 0} className="rounded-lg p-1.5 text-black/35 hover:bg-black/5 disabled:opacity-20" aria-label="Move up"><ChevronUp size={16} /></button>
               <button type="button" onClick={() => moveLink(index, 1)} disabled={index === links.length - 1} className="rounded-lg p-1.5 text-black/35 hover:bg-black/5 disabled:opacity-20" aria-label="Move down"><ChevronDown size={16} /></button>
               <button type="button" onClick={() => removeLink(link.id)} className="rounded-lg p-1.5 text-black/35 hover:bg-red-50 hover:text-red-500" aria-label="Delete social link"><Trash2 size={15} /></button>
             </div>
             <div className="mt-3 sm:hidden"><Toggle label="Visible on public profile" checked={link.visible} onChange={(value) => updateLink(link.id, { visible: value })} /></div>
+            {(link.platform === 'Other' || !PLATFORMS.includes(link.platform)) && <div className="mt-3"><Input label="Platform name" id={`platform-${link.id}`} value={link.platform === 'Other' ? '' : link.platform} onChange={(event) => updateLink(link.id, { platform: (event.target.value || 'Other') as SocialPlatform })} placeholder="e.g. Reddit, Threads" />}</div>
             <div className="mt-3"><Input label="Handle" id={`handle-${link.id}`} value={link.handle} onChange={(event) => updateLink(link.id, { handle: event.target.value })} placeholder={link.platform === 'Website' ? 'yoursite.com' : '@username'} />{url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center gap-1 text-xs font-medium text-black/40 hover:text-black"><ExternalLink size={12} /> {url}</a>}</div>
           </div>;
         })}

@@ -10,6 +10,7 @@ import { Toggle } from '@/core/ui/Toggle';
 
 interface ProfileRow {
   full_name: string | null;
+  father_name: string | null;
   phone: string | null;
   email: string | null;
   headline: string | null;
@@ -19,6 +20,7 @@ interface ProfileRow {
   address: string | null;
   city: string | null;
   country: string | null;
+  pin_code: string | null;
   date_of_birth: string | null;
   photo_url: string | null;
   public_id: string | null;
@@ -42,8 +44,8 @@ const DEFAULT_VISIBILITY = {
 };
 
 const PROFILE_FIELDS: (keyof ProfileRow)[] = [
-  'full_name', 'headline', 'about', 'phone', 'email', 'date_of_birth',
-  'business_name', 'website', 'address', 'city', 'country', 'photo_url',
+  'full_name', 'father_name', 'headline', 'about', 'phone', 'email', 'date_of_birth',
+  'business_name', 'website', 'address', 'city', 'country', 'pin_code', 'photo_url',
 ];
 
 function cropImageToSquare(file: File): Promise<Blob> {
@@ -87,7 +89,7 @@ export default function ProfileTab() {
     if (!user) return;
     supabase
       .from('profiles')
-      .select('full_name,phone,email,headline,about,business_name,website,address,city,country,date_of_birth,photo_url,public_id,visibility')
+      .select('full_name,father_name,phone,email,headline,about,business_name,website,address,city,country,pin_code,date_of_birth,photo_url,public_id,visibility')
       .eq('user_id', user.id)
       .maybeSingle()
       .then(({ data, error: fetchError }) => {
@@ -96,6 +98,7 @@ export default function ProfileTab() {
         } else {
           setProfile({
             full_name: data.full_name ?? null,
+            father_name: data.father_name ?? null,
             phone: data.phone ?? null,
             email: data.email ?? null,
             headline: data.headline ?? null,
@@ -105,6 +108,7 @@ export default function ProfileTab() {
             address: data.address ?? null,
             city: data.city ?? null,
             country: data.country ?? null,
+            pin_code: data.pin_code ?? null,
             date_of_birth: data.date_of_birth ?? null,
             photo_url: data.photo_url ?? null,
             public_id: data.public_id ?? null,
@@ -163,6 +167,7 @@ export default function ProfileTab() {
       .from('profiles')
       .update({
         full_name: profile.full_name,
+        father_name: profile.father_name,
         phone: profile.phone,
         email: profile.email,
         headline: profile.headline,
@@ -172,6 +177,7 @@ export default function ProfileTab() {
         address: profile.address,
         city: profile.city,
         country: profile.country,
+        pin_code: profile.pin_code,
         date_of_birth: profile.date_of_birth || null,
         photo_url: profile.photo_url,
         visibility: profile.visibility,
@@ -228,6 +234,7 @@ export default function ProfileTab() {
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input label="Full name" id="full_name" value={profile.full_name ?? ''} onChange={(event) => setField('full_name', event.target.value)} placeholder="Jane Doe" />
+            <Input label="Father's name" id="father_name" value={profile.father_name ?? ''} onChange={(event) => setField('father_name', event.target.value)} placeholder="John Doe" />
             <Input label="Headline" id="headline" value={profile.headline ?? ''} onChange={(event) => setField('headline', event.target.value)} placeholder="Designer, builder, thinker" />
             <div><Input label="Phone" id="phone" type="tel" value={profile.phone ?? ''} onChange={(event) => setField('phone', event.target.value)} placeholder="+1 555 000 0000" /><div className="mt-2"><Toggle label="Show on public profile" checked={profile.visibility.phone} onChange={(value) => setVisibility('phone', value)} /></div></div>
             <div><Input label="Email" id="email" type="email" value={profile.email ?? ''} onChange={(event) => setField('email', event.target.value)} placeholder="you@example.com" /><div className="mt-2"><Toggle label="Show on public profile" checked={profile.visibility.email} onChange={(value) => setVisibility('email', value)} /></div></div>
@@ -236,6 +243,7 @@ export default function ProfileTab() {
             <Input label="Website" id="website" type="url" value={profile.website ?? ''} onChange={(event) => setField('website', event.target.value)} placeholder="https://yoursite.com" />
             <Input label="City" id="city" value={profile.city ?? ''} onChange={(event) => setField('city', event.target.value)} placeholder="New York" />
             <Input label="Country" id="country" value={profile.country ?? ''} onChange={(event) => setField('country', event.target.value)} placeholder="United States" />
+            <Input label="Pin code" id="pin_code" value={profile.pin_code ?? ''} onChange={(event) => setField('pin_code', event.target.value)} placeholder="110001" />
           </div>
           <div className="mt-4"><label className="mb-2 block text-sm font-semibold text-black/80">Address</label><textarea rows={2} value={profile.address ?? ''} onChange={(event) => setField('address', event.target.value)} placeholder="123 Main St, Suite 4" className="w-full resize-none rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-black/30 focus:border-black focus:ring-4 focus:ring-lime-200" /><div className="mt-2"><Toggle label="Show on public profile" checked={profile.visibility.address} onChange={(value) => setVisibility('address', value)} /></div></div>
           <div className="mt-4"><label className="mb-2 block text-sm font-semibold text-black/80">About</label><textarea rows={5} value={profile.about ?? ''} onChange={(event) => setField('about', event.target.value)} placeholder="A short bio about yourself…" className="w-full resize-none rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm leading-relaxed outline-none transition placeholder:text-black/30 focus:border-black focus:ring-4 focus:ring-lime-200" /></div>
