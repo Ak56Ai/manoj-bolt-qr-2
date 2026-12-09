@@ -5,6 +5,7 @@ export type TemplateLevel = 'preview' | 'full';
 export interface TemplateProfile {
   public_id?: string;
   full_name?: string | null;
+  father_name?: string | null;
   headline?: string | null;
   about?: string | null;
   business_name?: string | null;
@@ -12,6 +13,7 @@ export interface TemplateProfile {
   city?: string | null;
   country?: string | null;
   address?: string | null;
+  pin_code?: string | null;
   phone?: string | null;
   email?: string | null;
   date_of_birth?: string | null;
@@ -40,6 +42,7 @@ export interface TemplateExperience {
   end_date?: string | null;
   is_current: boolean;
   description?: string | null;
+  highlights?: string[] | null;
 }
 
 export interface TemplateProps {

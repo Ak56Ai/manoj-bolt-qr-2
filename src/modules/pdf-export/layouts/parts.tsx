@@ -18,6 +18,7 @@ export interface PdfTheme {
 
 export interface PdfProfileData {
   full_name?: string | null;
+  father_name?: string | null;
   headline?: string | null;
   about?: string | null;
   business_name?: string | null;
@@ -47,6 +48,7 @@ export interface PdfLayoutProps {
     end_date?: string | null;
     is_current: boolean;
     description?: string | null;
+    highlights?: string[] | null;
   }[];
   theme: PdfTheme;
 }
@@ -136,6 +138,9 @@ export function ExperienceList({ experience, styles }: { experience: PdfLayoutPr
             {dateRange(item.start_date, item.end_date, item.is_current)}
           </Text>
           {item.description ? <Text style={styles.itemDescription}>{item.description}</Text> : null}
+          {(item.highlights ?? []).map((line, hIndex) => (
+            <Text key={hIndex} style={styles.itemDescription}>• {line}</Text>
+          ))}
         </View>
       ))}
     </>

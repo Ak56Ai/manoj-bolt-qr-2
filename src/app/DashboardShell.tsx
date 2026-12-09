@@ -46,7 +46,7 @@ export default function DashboardShell({ tabs }: DashboardShellProps) {
 
           <div className="flex items-center gap-3">
             <span className="hidden max-w-[180px] truncate text-xs text-black/40 sm:block">{user?.email}</span>
-            {publicId && <a href={`/p/${publicId}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-black/10 px-3 text-xs font-semibold text-black/65 transition hover:border-black hover:text-black"><ExternalLink size={13} /><span className="hidden sm:inline">Preview my biodata</span><span className="sm:hidden">Preview</span></a>}
+            {publicId && <a href={`/p/${publicId}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-black/10 px-3 text-xs font-semibold text-black/65 transition hover:border-black hover:text-black"><ExternalLink size={13} /><span className="hidden sm:inline">Open public link</span><span className="sm:hidden">Open</span></a>}
             <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5">
               <LogOut size={14} /> <span className="hidden sm:inline">Log out</span>
             </Button>

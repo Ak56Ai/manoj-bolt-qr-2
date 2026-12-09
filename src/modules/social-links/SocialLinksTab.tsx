@@ -105,7 +105,7 @@ export default function SocialLinksTab() {
               <button type="button" onClick={() => removeLink(link.id)} className="rounded-lg p-1.5 text-black/35 hover:bg-red-50 hover:text-red-500" aria-label="Delete social link"><Trash2 size={15} /></button>
             </div>
             <div className="mt-3 sm:hidden"><Toggle label="Visible on public profile" checked={link.visible} onChange={(value) => updateLink(link.id, { visible: value })} /></div>
-            {(link.platform === 'Other' || !PLATFORMS.includes(link.platform)) && <div className="mt-3"><Input label="Platform name" id={`platform-${link.id}`} value={link.platform === 'Other' ? '' : link.platform} onChange={(event) => updateLink(link.id, { platform: (event.target.value || 'Other') as SocialPlatform })} placeholder="e.g. Reddit, Threads" />}</div>
+            {(link.platform === 'Other' || !PLATFORMS.includes(link.platform)) && <div className="mt-3"><Input label="Platform name" id={`platform-${link.id}`} value={link.platform === 'Other' ? '' : link.platform} onChange={(event) => updateLink(link.id, { platform: (event.target.value || 'Other') as SocialPlatform })} placeholder="e.g. Reddit, Threads" /></div>}
             <div className="mt-3"><Input label="Handle" id={`handle-${link.id}`} value={link.handle} onChange={(event) => updateLink(link.id, { handle: event.target.value })} placeholder={link.platform === 'Website' ? 'yoursite.com' : '@username'} />{url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center gap-1 text-xs font-medium text-black/40 hover:text-black"><ExternalLink size={12} /> {url}</a>}</div>
           </div>;
         })}

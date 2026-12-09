@@ -101,6 +101,7 @@ export default function ClassicPdfLayout({ profile, socialLinks, education, expe
         <View style={styles.main}>
           <View style={styles.header}>
             <Text style={styles.name}>{profile.full_name || 'Your name'}</Text>
+            {profile.father_name ? <Text style={{ fontSize: 8, color: '#666666', marginTop: 5, textTransform: 'uppercase', letterSpacing: 1 }}>Father's name: {profile.father_name}</Text> : null}
             {profile.headline ? <Text style={styles.headline}>{profile.headline}</Text> : null}
           </View>
           {experience.length > 0 ? <PdfSection title="Experience" styles={styles}><ExperienceList experience={experience} styles={styles} /></PdfSection> : null}

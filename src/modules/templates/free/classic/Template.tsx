@@ -59,6 +59,7 @@ export default function ClassicTemplate({ profile, socialLinks, education, exper
         <main className="px-6 py-8 sm:px-10 sm:py-12">
           <header className="border-b-2 border-[#f2d100] pb-6">
             <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-5xl">{profile.full_name || 'Your name'}</h1>
+            {profile.father_name && <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-black/45">Father's name: {profile.father_name}</p>}
             {profile.headline && <p className="mt-3 text-sm font-medium uppercase tracking-[0.16em] text-black/55">{profile.headline}</p>}
           </header>
 
@@ -73,6 +74,13 @@ export default function ClassicTemplate({ profile, socialLinks, education, exper
                       <h3 className="font-display text-base font-bold uppercase tracking-wide">{item.role}</h3>
                       <p className="mt-1 text-sm font-semibold text-black/60">{item.company}{item.location ? ` · ${item.location}` : ''}</p>
                       {item.description && <p className="mt-2 leading-relaxed text-black/60">{item.description}</p>}
+                      {(item.highlights ?? []).length > 0 && (
+                        <ul className="mt-2 space-y-1">
+                          {(item.highlights ?? []).map((line, hIndex) => (
+                            <li key={hIndex} className="flex gap-2 leading-relaxed text-black/60"><span className="text-[#f2d100]">•</span>{line}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
                 ))}

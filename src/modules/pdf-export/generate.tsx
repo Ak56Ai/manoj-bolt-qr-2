@@ -6,12 +6,14 @@ export interface PdfGenerationInput {
   layoutKey: string | null | undefined;
   profile: {
     full_name?: string | null;
+    father_name?: string | null;
     headline?: string | null;
     about?: string | null;
     business_name?: string | null;
     website?: string | null;
     city?: string | null;
     country?: string | null;
+    pin_code?: string | null;
     phone?: string | null;
     email?: string | null;
     photo_url?: string | null;
