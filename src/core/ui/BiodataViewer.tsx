@@ -10,10 +10,12 @@ import {
   Zap,
 } from 'lucide-react';
 import type { TemplateProps } from '@/core/types/template';
+import { supabase } from '@/core/supabase/client';
 import { resolveTemplate, useTemplateRegistry } from '@/core/utils/templateRegistry';
 import { buildUrl, socialIconMap, type SocialPlatform } from '@/core/utils/social';
 import { buildVCard } from '@/core/utils/vcard';
 import { downloadVCard } from '@/core/utils/vcardDownload';
+import { renderDbTheme } from '@/core/utils/dbTheme';
 import { Button } from '@/core/ui/Button';
 import { AdBanner } from '@/core/ui/AdBanner';
 
@@ -60,9 +62,40 @@ export function BiodataViewer({
   extraActions?: ReactNode;
 }) {
   const registry = useTemplateRegistry();
-  const { component: Template } = useMemo(() => resolveTemplate(registry, data.templateKey), [registry, data.templateKey]);
+  const { component: Template, meta } = useMemo(() => resolveTemplate(registry, data.templateKey), [registry, data.templateKey]);
+  const [dbThemeHtml, setDbThemeHtml] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const key = data.templateKey;
+    if (!key) {
+      setDbThemeHtml(null);
+      return;
+    }
+    supabase
+      .from('templates')
+      .select('theme_html,theme_css')
+      .eq('key', key)
+      .maybeSingle()
+      .then(({ data: row }) => {
+        if (cancelled) return;
+        if (row?.theme_html) {
+          setDbThemeHtml(renderDbTheme(row, {
+            profile: data.profile,
+            socialLinks: data.socialLinks,
+            education: data.education,
+            experience: data.experience,
+          }));
+        } else {
+          setDbThemeHtml(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [data.templateKey, data.profile, data.socialLinks, data.education, data.experience]);
 
   useEffect(() => {
     const name = data.profile.full_name || 'BioQR profile';
@@ -116,13 +149,22 @@ export function BiodataViewer({
 
       <main className="mx-auto w-full max-w-[800px] flex-1 px-2 pb-40 pt-4 sm:px-4 sm:pt-8">
         <div className="overflow-hidden rounded-3xl bg-white shadow-[6px_6px_0_0_rgba(0,0,0,0.12)]">
-          <Template
-            profile={data.profile}
-            socialLinks={data.socialLinks}
-            education={data.education}
-            experience={data.experience}
-            level="full"
-          />
+          {dbThemeHtml ? (
+            <iframe
+              title="BioQR biodata"
+              srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${dbThemeHtml}</body></html>`}
+              sandbox=""
+              className="h-[560px] w-full border-0"
+            />
+          ) : (
+            <Template
+              profile={data.profile}
+              socialLinks={data.socialLinks}
+              education={data.education}
+              experience={data.experience}
+              level="full"
+            />
+          )}
         </div>
         <div className="mt-6 flex justify-center">
           <AdBanner />
