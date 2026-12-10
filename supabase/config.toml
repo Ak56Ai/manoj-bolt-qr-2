@@ -1,0 +1,4 @@
+project_id = "llotmckhklmdfybqebhj"
+
+[functions.razorpay-order]
+verify_jwt = true

@@ -17,6 +17,7 @@ interface HomeScreenProps {
   onShowQr: () => void;
   onScanQr: () => void;
   onEditProfile: () => void;
+  onTemplates: () => void;
 }
 
 function firstName(fullName: string | null, fallback: string | null): string {
@@ -33,6 +34,7 @@ export function HomeScreen({
   onShowQr,
   onScanQr,
   onEditProfile,
+  onTemplates,
 }: HomeScreenProps) {
   const t = useTheme();
   const online = useOnline();
@@ -132,6 +134,7 @@ export function HomeScreen({
         <Card>
           <View style={{ gap: 12 }}>
             <Button label="Edit profile here" onPress={onEditProfile} variant="primary" />
+            <Button label="Template catalog" onPress={onTemplates} variant="primary" />
             <Button
               label={opening ? 'Opening…' : 'Edit profile on website'}
               onPress={openWebsite}
@@ -149,6 +152,7 @@ export function HomeScreen({
         <Button label="Show my QR" onPress={onShowQr} variant="primary" style={{ minHeight: 96 }} />
         <Button label="Scan a QR" onPress={onScanQr} variant="dark" style={{ minHeight: 96 }} />
         <Button label="Saved scans" onPress={onSavedScans} variant="ghost" />
+        <Button label="Template catalog" onPress={onTemplates} variant="ghost" />
       </View>
     </Screen>
   );

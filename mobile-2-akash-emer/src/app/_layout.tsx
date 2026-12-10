@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="viewer" />
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="saved-scans" />
+        <Stack.Screen name="templates" />
       </Stack>
     </>
   );

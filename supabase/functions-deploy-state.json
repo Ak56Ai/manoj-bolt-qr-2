@@ -1,0 +1,9 @@
+{
+  "projectId": "73548108",
+  "functions": {
+    "razorpay-order": {
+      "hasChanged": false,
+      "hash": "a51dc1364496dec4125ad06a1b49b415d4e8e308648d77b24b3cc46439cefc92"
+    }
+  }
+}

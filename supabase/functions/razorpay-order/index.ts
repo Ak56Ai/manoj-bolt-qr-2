@@ -1,3 +1,4 @@
+// Creates a Razorpay order for BioQR template purchases.
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',

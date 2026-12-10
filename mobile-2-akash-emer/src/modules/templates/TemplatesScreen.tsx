@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View, ScrollView } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTheme } from '../../core/theme';
 import { supabase } from '../../core/supabase';
 import { Body, Button, Card, Screen, Title, Toast, Loader } from '../../core/ui';
@@ -22,7 +22,12 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const CART_KEY = 'bioqr-cart-v1';
 
+function isWeb(): boolean {
+  return typeof localStorage !== 'undefined';
+}
+
 function loadCart(): CatalogTemplate[] {
+  if (!isWeb()) return [];
   try {
     const raw = localStorage.getItem(CART_KEY);
     return raw ? (JSON.parse(raw) as CatalogTemplate[]) : [];
@@ -32,11 +37,8 @@ function loadCart(): CatalogTemplate[] {
 }
 
 function saveCart(items: CatalogTemplate[]) {
+  if (!isWeb()) return;
   localStorage.setItem(CART_KEY, JSON.stringify(items));
-}
-
-function isWeb(): boolean {
-  return typeof localStorage !== 'undefined';
 }
 
 export function TemplatesScreen({ onBack }: { onBack: () => void }) {
@@ -65,7 +67,7 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
     if (cart.some((item) => item.id === template.id)) return;
     const next = [...cart, template];
     setCart(next);
-    if (isWeb()) saveCart(next);
+    saveCart(next);
     setToast(`${template.name} added to cart`);
     setTimeout(() => setToast(''), 2200);
   }
@@ -73,7 +75,7 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
   function removeFromCart(templateId: string) {
     const next = cart.filter((item) => item.id !== templateId);
     setCart(next);
-    if (isWeb()) saveCart(next);
+    saveCart(next);
   }
 
   const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
@@ -146,18 +148,3 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
     </Screen>
   );
 }
-
-export function CartSummaryInline() {
-  const [items, setItems] = useState<CatalogTemplate[]>(isWeb() ? loadCart() : []);
-  if (items.length === 0) return null;
-  return (
-    <ScrollView horizontal>
-      {items.map((item) => (
-        <Text key={item.id}>{item.name}</Text>
-      ))}
-    </ScrollView>
-  );
-}
-
-export { saveCart, CART_KEY };
-export const CartInput = TextInput;

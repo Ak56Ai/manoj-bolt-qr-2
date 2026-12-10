@@ -5,6 +5,7 @@ import { useTheme } from '../../core/theme';
 import { Body, Button, Card, Screen, Title, Toast, Loader } from '../../core/ui';
 import { fetchPublicProfile, fetchSharedProfile, levelLabel, socialUrl, type SharedProfile } from './profileData';
 import { confirmSaveAnyway, saveContact, shareProfilePdf } from './actions';
+import { DbThemeViewer, type DbThemeData } from '../../core/ui/DbThemeViewer';
 
 export type ViewerKind = 'share' | 'public';
 
@@ -131,6 +132,27 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
     .map((link) => ({ link, url: socialUrl(link) }))
     .filter((entry): entry is { link: typeof entry.link; url: string } => !!entry.url);
 
+  const dbThemeData: DbThemeData = {
+    templateKey: profile.template_key,
+    profile: {
+      full_name: profile.full_name,
+      headline: profile.headline,
+      about: profile.about,
+      business_name: profile.business_name,
+      website: profile.website,
+      city: profile.city,
+      country: profile.country,
+      address: profile.address,
+      phone: profile.phone,
+      email: profile.email,
+      date_of_birth: profile.date_of_birth,
+      photo_url: profile.photo_url,
+    },
+    socialLinks: profile.social_links,
+    education: profile.education,
+    experience: profile.work_experience,
+  };
+
   const sectionTitle = (label: string) => (
     <Text style={{ color: t.colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', marginTop: 8 }}>
       {label}
@@ -161,10 +183,14 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
       ) : null}
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
-        <Card style={{ gap: 8 }}>
-          {profile.photo_url ? (
-            <Image source={{ uri: profile.photo_url }} style={{ width: 88, height: 88, borderRadius: 24 }} />
-          ) : null}
+        {profile.template_key ? (
+          <DbThemeViewer data={dbThemeData} />
+        ) : (
+          <>
+          <Card style={{ gap: 8 }}>
+            {profile.photo_url ? (
+              <Image source={{ uri: profile.photo_url }} style={{ width: 88, height: 88, borderRadius: 24 }} />
+            ) : null}
           <Text testID="viewer-name" style={{ color: t.colors.text, fontWeight: '800', fontSize: 24 }}>
             {profile.full_name ?? 'BioQR profile'}
           </Text>
@@ -281,6 +307,8 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
             </Card>
           </>
         ) : null}
+          </>
+        )}
       </ScrollView>
 
       <View

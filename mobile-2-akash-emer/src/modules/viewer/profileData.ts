@@ -9,6 +9,7 @@ export interface SharedSocialLink {
 
 export interface SharedProfile {
   level: ShareLevel | null;
+  template_key?: string | null;
   full_name: string | null;
   photo_url: string | null;
   phone: string | null;
