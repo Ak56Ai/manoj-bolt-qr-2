@@ -6,12 +6,14 @@ import { Body, Button, Card, Screen, Title, Toast, Loader } from '../../core/ui'
 
 export interface EditableProfile {
   full_name: string;
+  father_name: string;
   headline: string;
   about: string;
   phone: string;
   email: string;
   city: string;
   country: string;
+  pin_code: string;
   business_name: string;
   website: string;
   address: string;
@@ -19,12 +21,14 @@ export interface EditableProfile {
 
 const EMPTY: EditableProfile = {
   full_name: '',
+  father_name: '',
   headline: '',
   about: '',
   phone: '',
   email: '',
   city: '',
   country: '',
+  pin_code: '',
   business_name: '',
   website: '',
   address: '',
@@ -32,11 +36,13 @@ const EMPTY: EditableProfile = {
 
 const FIELDS: { key: keyof EditableProfile; label: string; placeholder: string; multiline?: boolean }[] = [
   { key: 'full_name', label: 'Full name', placeholder: 'Your name' },
+  { key: 'father_name', label: "Father's name", placeholder: "Father's name" },
   { key: 'headline', label: 'Headline', placeholder: 'e.g. Graphic designer' },
   { key: 'phone', label: 'Phone', placeholder: '+91 …', multiline: false },
   { key: 'email', label: 'Email', placeholder: 'you@example.com' },
   { key: 'city', label: 'City', placeholder: 'City' },
   { key: 'country', label: 'Country', placeholder: 'Country' },
+  { key: 'pin_code', label: 'Pin code', placeholder: 'e.g. 110001' },
   { key: 'business_name', label: 'Business name', placeholder: 'Company or shop (optional)' },
   { key: 'website', label: 'Website', placeholder: 'yourwebsite.com (optional)' },
   { key: 'about', label: 'About', placeholder: 'A short introduction', multiline: true },
@@ -61,7 +67,7 @@ export function EditProfileScreen({ onBack }: { onBack: () => void }) {
       }
       const { data } = await supabase
         .from('profiles')
-        .select('full_name,headline,about,phone,email,city,country,business_name,website,address')
+        .select('full_name,father_name,headline,about,phone,email,city,country,pin_code,business_name,website,address')
         .eq('user_id', uid)
         .maybeSingle();
       if (!cancelled && data) {
@@ -93,12 +99,14 @@ export function EditProfileScreen({ onBack }: { onBack: () => void }) {
         .from('profiles')
         .update({
           full_name: values.full_name.trim() || null,
+          father_name: values.father_name.trim() || null,
           headline: values.headline.trim() || null,
           about: values.about.trim() || null,
           phone: values.phone.trim() || null,
           email: values.email.trim() || null,
           city: values.city.trim() || null,
           country: values.country.trim() || null,
+          pin_code: values.pin_code.trim() || null,
           business_name: values.business_name.trim() || null,
           website: values.website.trim() || null,
           address: values.address.trim() || null,

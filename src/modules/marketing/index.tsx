@@ -7,6 +7,7 @@ import IntegrationsPage from './pages/IntegrationsPage';
 import JobsPage from './pages/JobsPage';
 import PricingPage from './pages/PricingPage';
 import AboutPage from './pages/AboutPage';
+import CheckoutPage from '@/modules/payments/CheckoutPage';
 
 const marketingModule: Module = {
   id: 'marketing',
@@ -19,6 +20,7 @@ const marketingModule: Module = {
     { path: '/jobs', element: <JobsPage /> },
     { path: '/pricing', element: <PricingPage /> },
     { path: '/about', element: <AboutPage /> },
+    { path: '/checkout', element: <CheckoutPage /> },
   ],
 };
 

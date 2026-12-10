@@ -1,10 +1,11 @@
 import type { Module } from '@/core/types/module';
-import { Palette } from 'lucide-react';
+import { Palette, Store } from 'lucide-react';
 import TemplatePicker from './TemplatePicker';
+import TemplateCatalog from './TemplateCatalog';
 
 const templatesModule: Module = {
   id: 'templates',
-  routes: [],
+  routes: [{ path: '/templates', element: <TemplateCatalog /> }],
   dashboardTabs: [
     {
       id: 'templates',
@@ -12,6 +13,13 @@ const templatesModule: Module = {
       icon: <Palette size={15} />,
       component: <TemplatePicker />,
       order: 5,
+    },
+    {
+      id: 'catalog',
+      label: 'Catalog',
+      icon: <Store size={15} />,
+      component: <TemplateCatalog />,
+      order: 6,
     },
   ],
 };
