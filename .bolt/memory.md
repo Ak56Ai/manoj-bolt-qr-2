@@ -17,33 +17,31 @@
 
 - Lime-and-black palette for site; Classic resume template: two-column layout, dark sidebar, circular photo/initials, yellow accent line, uppercase headings, timeline-style entries.
 - Dashboard sections (registry pattern): Basic Info (completion %, avatar), Social Links (reordering), Education, Work Experience (cap 20), Resume PDF tab.
-- **Templates & Catalog merged into one "Templates" tab**: all 18 designs fetched from database, each card renders a live preview of the theme's stored HTML/CSS with sample data, grouped by Contact card / Short bio / Resume. Free designs show "Use this template"; premium show "Add to cart" with price.
-- QR Share UX: "Permanent (never expires)" checkbox beside Generate; permanent shares show green "Permanent" badge and "Never expires" instead of countdown. Active shares rows have View, Share (phone share sheet / copy link), and Remove (renamed from Revoke), plus Show/Hide QR toggle with inline QR and Download PNG.
-- Resume PDF tab: three preview buttons (full resume / short bio / contact card) opening pop-ups with real saved data, respecting visibility settings; header button is a neutral "Open public link".
+- Templates & Catalog merged into one "Templates" tab (web); mobile Templates screen now also renders live previews of each design from stored HTML/CSS with sample data, with "Use this design" for free templates.
+- QR Share UX: permanent-share checkbox, green "Permanent" badge, "Never expires" instead of countdown; share rows have View, Share, Remove; Show/Hide QR toggle with inline QR and Download PNG.
+- Resume PDF tab: three preview buttons (full resume / short bio / contact card) opening pop-ups with real saved data, respecting visibility settings.
 - Responsive, accessible patterns; production-quality visuals throughout.
 
 ## Decisions, constraints & rationale
 
-- Web and mobile share one Supabase database (all 14+ migrations applied: profiles, social links, education, work experience, templates, sharing tokens, public-profile viewing); DB changes propagate to both apps.
-- Added DB fields for father's name and pin code; both save and flow to public profiles, shared links, and PDF.
-- **Permanent QR root cause fixed**: DB expiry column was NOT NULL, so permanent links (no expiry) always failed; constraint relaxed and permanent generation verified working signed-in on web and mobile.
-- **Mobile permanent QR made real**: previously faked with 10-year expiry; now sends true permanent flag, shows Permanent badge, offline Quick QR supports never-expiring links; mobile share rows have Show QR, View, Share, Remove.
-- Themes/templates are DB-stored (HTML+CSS per template; all 18 verified to have both) and rendered as live previews.
-- "Other" selections in Education and Social Links let users type a custom name (course/platform); typed value displays on resume and reopens for editing.
-- Work Experience: "Key roles & achievements" panel — multiple one-line highlights ("Add line"); rendered as bullets on all free templates including Modern.
-- PDF generated in-browser, code-split; multi-page flow, footer with real page numbers.
-- Public-profile RPC callable without login (accepted warning); viewer respects owner visibility settings, hidden/empty sections omitted.
-- Avatar upload size/type limits enforced server-side; auth provider separated from exported hook (Fast Refresh fix).
-- Shared model type layer; modular registry pattern for dashboard sections.
-- Verify Lucide icon names exist (nonexistent icons caused crashes).
-- Web and mobile both pass typecheck/build cleanly; DB sanity checks done on permanent shares and stored themes. Mobile could not be run on-device — runtime QR/share screens should be spot-checked in Expo preview.
+- Web and mobile share one Supabase database (all 14+ migrations applied); DB changes propagate to both apps.
+- Added DB fields for father's name and pin code; flow through public profiles, links, and PDF.
+- **Permanent QR fixed**: DB expiry column was NOT NULL so permanent links always failed; constraint relaxed, verified working on web and mobile. Mobile now sends true permanent flag (previously faked with 10-year expiry); offline Quick QR supports never-expiring links.
+- Themes/templates DB-stored as HTML+CSS (all 18 verified complete) and rendered as live previews.
+- "Other" selections in Education/Social Links allow custom typed names; displayed on resume and editable.
+- Work Experience: "Key roles & achievements" multiple one-line highlights, rendered as bullets on free templates.
+- PDF generated in-browser, code-split; multi-page with real page-number footer.
+- Public-profile RPC callable without login; viewer respects owner visibility settings.
+- **Mobile themed sharing (latest)**: QR scans now render the chooser's selected design at all three share levels (no plain fallback); "Share PDF" on viewing builds PDF in the subject's chosen theme; new "Share my card (PDF)" on Show QR screen shares owner's biodata as themed PDF via phone share sheet — design shared directly rather than URL-only.
+- Auth provider separated from exported hook (Fast Refresh fix); shared model type layer; verify Lucide icon names exist (crashes otherwise).
+- Web and mobile both pass typecheck/build; DB sanity checks done on permanent shares and stored themes.
 
 ## Open questions & assumptions
 
-- Mobile app editing screens lack inputs for father's name, pin code, and highlights — web-only for now; may need parity later.
+- Mobile editing screens lack inputs for father's name, pin code, and highlights — web-only; may need parity later.
 - Deployment target unclear ("on worker"); Vercel config exists — may need clarification; env vars must be set in hosting dashboard.
 - Exact avatar size/type limits not specified.
 - Field-level visibility scope beyond section-level not detailed.
-- Pricing page content appears placeholder; billing backend not confirmed (premium templates show "Add to cart" — cart/checkout flow status unverified).
-- Mobile app runtime behavior (on-device QR generation, share sheet, Quick QR) not physically tested — user asked for full feature testing; recommend Expo preview verification.
+- Pricing page content placeholder; billing/checkout backend unconfirmed.
+- Mobile themed previews and PDF share verified by code/types only — on-device share sheet behavior and themed-preview rendering should be spot-checked in Expo preview.
 - Non-Classic resume templates may need resume.io-style redesigns — not yet requested.

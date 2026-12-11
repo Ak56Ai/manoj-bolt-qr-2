@@ -28,9 +28,11 @@ interface ShowQrFullScreenProps {
   name: string;
   onBack: () => void;
   now: number;
+  onShareCard: () => void;
+  sharingCard?: boolean;
 }
 
-export function ShowQrFullScreen({ token, level, expiresAt, name, onBack, now }: ShowQrFullScreenProps) {
+export function ShowQrFullScreen({ token, level, expiresAt, name, onBack, now, onShareCard, sharingCard }: ShowQrFullScreenProps) {
   const t = useTheme();
   useKeepAwake();
 
@@ -93,6 +95,12 @@ export function ShowQrFullScreen({ token, level, expiresAt, name, onBack, now }:
             <View style={{ flex: 1 }}>
               <Button label="Share link" variant="dark" onPress={() => NativeShare.share({ message: shareUrl })} />
             </View>
+          </View>
+          <View style={{ marginTop: 10 }}>
+            <Button label={sharingCard ? 'Building card…' : 'Share my card (PDF)'} variant="primary" onPress={onShareCard} loading={sharingCard} />
+            <Text style={{ color: t.colors.textMuted, textAlign: 'center', fontSize: 12, marginTop: 6 }}>
+              Sends your biodata in your chosen design — no link needed.
+            </Text>
           </View>
         </>
       )}

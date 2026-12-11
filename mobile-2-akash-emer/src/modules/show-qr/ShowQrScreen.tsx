@@ -17,6 +17,7 @@ import { ShowQrFullScreen } from './ShowQrFullScreen';
 import * as Linking from 'expo-linking';
 import * as Sharing from 'expo-sharing';
 import { fetchOwnProfileForTheme } from '../viewer/profileData';
+import type { SharedProfile } from '../viewer/profileData';
 
 type Level = 'contact' | 'short_bio' | 'full_resume';
 
@@ -67,6 +68,7 @@ export function ShowQrScreen() {
   const [views, setViews] = useState<Record<string, ShareView[]>>({});
   const [insightsSetupNeeded, setInsightsSetupNeeded] = useState(false);
   const [openInsights, setOpenInsights] = useState<string | null>(null);
+  const [sharingCard, setSharingCard] = useState(false);
 
   useKeepAwake();
 
@@ -205,6 +207,45 @@ export function ShowQrScreen() {
     }
   }
 
+  async function handleShareCard() {
+    if (!userId || sharingCard) return;
+    setSharingCard(true);
+    setError('');
+    try {
+      const { html, fullName } = await fetchOwnProfileForTheme(userId);
+      if (!html) {
+        setError('No design selected yet. Pick one in Templates first.');
+        return;
+      }
+      const themedProfile = {
+        level: 'contact' as const,
+        template_key: null,
+        full_name: fullName,
+        photo_url: null,
+        phone: null,
+        email: null,
+        headline: null,
+        about: null,
+        city: null,
+        country: null,
+        address: null,
+        business_name: null,
+        website: null,
+        date_of_birth: null,
+        social_links: [],
+        education: [],
+        work_experience: [],
+        expires_at: null,
+      };
+      const { shareProfilePdf } = await import('../viewer/actions');
+      await shareProfilePdf(themedProfile, html);
+    } catch {
+      setError('Could not create the card. Please try again.');
+    } finally {
+      setSharingCard(false);
+    }
+  }
+
   if (loading) return <Loader />;
 
   if (!userId) {
@@ -225,6 +266,8 @@ export function ShowQrScreen() {
         name={fullName}
         onBack={() => setShowing(null)}
         now={now}
+        onShareCard={handleShareCard}
+        sharingCard={sharingCard}
       />
     );
   }

@@ -114,7 +114,7 @@ export function levelLabel(level: string | null): string {
 export async function fetchOwnProfileForTheme(userId: string): Promise<{ html: string | null; fullName: string | null }> {
   const { data: profile } = await supabase
     .from('profiles')
-    .select('full_name, template_id')
+    .select('full_name,father_name,headline,about,business_name,website,city,country,address,pin_code,phone,email,date_of_birth,photo_url,template_id')
     .eq('user_id', userId)
     .maybeSingle();
   if (!profile) return { html: null, fullName: null };
@@ -132,12 +132,10 @@ export async function fetchOwnProfileForTheme(userId: string): Promise<{ html: s
   const { renderDbTheme } = await import('../../core/ui/DbThemeViewer');
   const html = renderDbTheme(template, {
     templateKey: template.key,
-    profile: (profile as unknown) as DbThemeProfileish,
+    profile,
     socialLinks: (linksRes.data ?? []) as { platform: string; handle: string }[],
     education: (eduRes.data ?? []) as Record<string, unknown>[],
     experience: (expRes.data ?? []) as Record<string, unknown>[],
   });
   return { html, fullName: profile.full_name };
 }
-
-type DbThemeProfileish = Parameters<typeof import('../../core/ui/DbThemeViewer').renderDbTheme>[1]['profile'];
