@@ -14,6 +14,8 @@ import { fetchActiveShares, revokeToken, type ShareRow } from './shares';
 import { fetchShareViews, type ShareView } from './insights';
 import { formatCountdown } from './countdown';
 import { ShowQrFullScreen } from './ShowQrFullScreen';
+import * as Linking from 'expo-linking';
+import * as Sharing from 'expo-sharing';
 
 type Level = 'contact' | 'short_bio' | 'full_resume';
 
@@ -23,13 +25,12 @@ const LEVEL_OPTIONS: { value: Level; label: string; description: string }[] = [
   { value: 'full_resume', label: 'Full resume', description: 'Everything, including education and work.' },
 ];
 
-// One shared set of expiry choices for every level. "Permanent" sends the
-// server-side maximum (10 years), which the countdown displays as Permanent.
+// "Permanent" sends p_is_permanent so the token never expires server-side.
 const EXPIRY_OPTIONS: { minutes: number; label: string }[] = [
   { minutes: 60, label: '1 hour' },
   { minutes: 1440, label: '24 hours' },
   { minutes: 10080, label: '7 days' },
-  { minutes: 5256000, label: 'Permanent' },
+  { minutes: 0, label: 'Permanent' },
 ];
 
 const DEFAULT_EXPIRY_INDEX = 3;
@@ -130,28 +131,30 @@ export function ShowQrScreen() {
     if (!userId || generating) return;
     setGenerating(true);
     setError('');
-    const minutes = EXPIRY_OPTIONS[expiryIndex].minutes;
-    const { data, error: rpcError } = await supabase.rpc('create_share_token', {
-      p_level: selectedLevel,
-      p_ttl_minutes: minutes,
-    });
+    const option = EXPIRY_OPTIONS[expiryIndex];
+    const isPermanent = option.minutes === 0;
+    const rpcArgs: Record<string, unknown> = isPermanent
+      ? { p_level: selectedLevel, p_ttl_minutes: null, p_is_permanent: true }
+      : { p_level: selectedLevel, p_ttl_minutes: option.minutes, p_is_permanent: false };
+    const { data, error: rpcError } = await supabase.rpc('create_share_token', rpcArgs);
     if (rpcError || !data) {
       setGenerating(false);
       setError(friendlyError(rpcError?.message ?? ''));
       return;
     }
-    const payload = data as { token: string; expires_at: string };
+    const payload = data as { token: string; expires_at: string | null; is_permanent: boolean };
     const row: ShareRow = {
       token: payload.token,
       level: selectedLevel,
       expires_at: payload.expires_at,
       view_count: 0,
       revoked: false,
+      is_permanent: payload.is_permanent,
     };
     setShares((current) => [row, ...current]);
     setGenerating(false);
     if (selectedLevel === 'contact') {
-      const cached: CachedQr = { token: payload.token, level: 'contact', expiresAt: payload.expires_at, userId };
+      const cached: CachedQr = { token: payload.token, level: 'contact', expiresAt: payload.expires_at ?? '', userId };
       await cacheContactQr(cached);
       setQuickQr(cached);
     }
@@ -177,6 +180,29 @@ export function ShowQrScreen() {
     () => [...shares].sort((a, b) => a.level.localeCompare(b.level)),
     [shares],
   );
+
+  async function handleShare(row: ShareRow) {
+    const url = `${config.webUrl}/s/${row.token}`;
+    try {
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(url, { dialogTitle: 'Share your BioQR link' });
+        return;
+      }
+    } catch {
+      // user dismissed — fall through to copy
+    }
+    await Clipboard.setStringAsync(url);
+    setError('');
+  }
+
+  async function handleView(row: ShareRow) {
+    const url = `${config.webUrl}/s/${row.token}`;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setError('Could not open that link.');
+    }
+  }
 
   if (loading) return <Loader />;
 
@@ -305,6 +331,11 @@ export function ShowQrScreen() {
                   <Text style={{ color: t.colors.text, fontWeight: '800', fontSize: 15, textTransform: 'capitalize', flex: 1 }}>
                     {LEVEL_LABELS[row.level] ?? row.level}
                   </Text>
+                  {row.is_permanent || !row.expires_at ? (
+                    <View style={{ backgroundColor: t.colors.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                      <Text style={{ color: t.colors.accentText, fontWeight: '800', fontSize: 10, letterSpacing: 1 }}>PERMANENT</Text>
+                    </View>
+                  ) : null}
                   <Text style={{ color: t.colors.textMuted, fontSize: 12 }}>
                     {formatCountdown(row.expires_at, now)} · {row.view_count} views
                   </Text>
@@ -342,7 +373,15 @@ export function ShowQrScreen() {
                     <Button label="Show QR" variant="primary" onPress={() => setShowing(row)} style={{ minHeight: 46 }} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Button label="Revoke" variant="ghost" onPress={() => handleRevoke(row.token)} style={{ minHeight: 46 }} />
+                    <Button label="View" variant="dark" onPress={() => handleView(row)} style={{ minHeight: 46 }} />
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Button label="Share" variant="ghost" onPress={() => handleShare(row)} style={{ minHeight: 46 }} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button label="Remove" variant="danger" onPress={() => handleRevoke(row.token)} style={{ minHeight: 46 }} />
                   </View>
                 </View>
               </View>

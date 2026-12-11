@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export interface CachedQr {
   token: string;
   level: 'contact' | 'short_bio' | 'full_resume';
-  expiresAt: string;
+  expiresAt: string | null;
   userId: string;
 }
 
@@ -23,7 +23,7 @@ export async function getCachedContactQr(userId: string): Promise<CachedQr | nul
     if (!raw) return null;
     const qr = JSON.parse(raw) as CachedQr;
     if (qr.userId !== userId) return null;
-    if (new Date(qr.expiresAt).getTime() <= Date.now()) return null;
+    if (qr.expiresAt && new Date(qr.expiresAt).getTime() <= Date.now()) return null;
     // Only contact tokens are ever cached; drop anything else defensively.
     if (qr.level !== 'contact') return null;
     return qr;

@@ -1,6 +1,5 @@
 import type { Module } from '@/core/types/module';
-import { Palette, Store } from 'lucide-react';
-import TemplatePicker from './TemplatePicker';
+import { Palette } from 'lucide-react';
 import TemplateCatalog from './TemplateCatalog';
 
 const templatesModule: Module = {
@@ -9,17 +8,10 @@ const templatesModule: Module = {
   dashboardTabs: [
     {
       id: 'templates',
-      label: 'Template',
+      label: 'Templates',
       icon: <Palette size={15} />,
-      component: <TemplatePicker />,
-      order: 5,
-    },
-    {
-      id: 'catalog',
-      label: 'Catalog',
-      icon: <Store size={15} />,
       component: <TemplateCatalog />,
-      order: 6,
+      order: 5,
     },
   ],
 };

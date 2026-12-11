@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Eye, Link2Off, QrCode, Share2 } from 'lucide-react';
+import { Check, Copy, Download, Eye, ExternalLink, QrCode, Share2, Trash2 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '@/core/supabase/client';
 import { useAuth } from '@/core/auth/useAuth';
@@ -179,6 +179,21 @@ export default function ShareQrTab() {
     link.download = `bioqr-share-${activeToken.token.slice(0, 8)}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
+  }
+
+  async function shareRow(row: ShareTokenRow) {
+    const url = `${window.location.origin}/s/${row.token}`;
+    const name = row.level === 'contact' ? 'contact card' : row.level === 'short_bio' ? 'short bio' : 'resume';
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'BioQR', text: `View my ${name} on BioQR.`, url });
+        return;
+      } catch {
+        /* user dismissed the sheet — fall through to copy */
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    showToast('Link copied to clipboard.');
   }
 
   async function revoke(token: string) {
@@ -380,6 +395,14 @@ export default function ShareQrTab() {
                     </span>
                     <span className="text-xs text-black/50">{row.view_count} views</span>
                     <span className="ml-auto flex items-center gap-1">
+                      <a
+                        href={`/s/${row.token}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-black/55 hover:bg-black/5 hover:text-black"
+                      >
+                        <ExternalLink size={13} /> View
+                      </a>
                       {!expired && !row.revoked && (
                         <>
                           <Button
@@ -391,8 +414,11 @@ export default function ShareQrTab() {
                           >
                             <Eye size={13} /> {showQr ? 'Hide QR' : 'Show QR'}
                           </Button>
-                          <Button type="button" variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => revoke(row.token)}>
-                            <Link2Off size={13} /> Revoke
+                          <Button type="button" variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => shareRow(row)}>
+                            <Share2 size={13} /> Share
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" className="gap-1 text-xs text-red-500 hover:bg-red-50" onClick={() => revoke(row.token)}>
+                            <Trash2 size={13} /> Remove
                           </Button>
                         </>
                       )}

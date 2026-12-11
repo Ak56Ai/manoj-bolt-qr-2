@@ -4,18 +4,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export interface ShareRow {
   token: string;
   level: 'contact' | 'short_bio' | 'full_resume';
-  expires_at: string;
+  expires_at: string | null;
   view_count: number;
   revoked: boolean;
+  is_permanent?: boolean;
 }
 
 export async function fetchActiveShares(userId: string): Promise<ShareRow[]> {
   const { data, error } = await supabase
     .from('share_tokens')
-    .select('token,level,expires_at,view_count,revoked')
+    .select('token,level,expires_at,view_count,revoked,is_permanent')
     .eq('user_id', userId)
     .eq('revoked', false)
-    .gt('expires_at', new Date().toISOString())
+    .or('is_permanent.eq.true,expires_at.gt.' + new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(20);
   if (error) throw error;

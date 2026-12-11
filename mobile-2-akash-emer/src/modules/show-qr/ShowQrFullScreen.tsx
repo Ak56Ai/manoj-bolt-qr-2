@@ -24,7 +24,7 @@ const LEVEL_DESCRIPTIONS: Record<string, string> = {
 interface ShowQrFullScreenProps {
   token: string;
   level: string;
-  expiresAt: string;
+  expiresAt: string | null;
   name: string;
   onBack: () => void;
   now: number;
@@ -35,7 +35,7 @@ export function ShowQrFullScreen({ token, level, expiresAt, name, onBack, now }:
   useKeepAwake();
 
   const shareUrl = `${config.webUrl}/s/${token}`;
-  const expired = new Date(expiresAt).getTime() <= now;
+  const expired = expiresAt ? new Date(expiresAt).getTime() <= now : false;
 
   // Raise brightness while the QR is on screen, restore when leaving.
   useEffect(() => {
