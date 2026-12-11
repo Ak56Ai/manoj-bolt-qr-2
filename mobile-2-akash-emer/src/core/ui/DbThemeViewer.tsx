@@ -28,7 +28,7 @@ function fmtDate(value: unknown): string {
   }
 }
 
-function renderDbTheme(
+export function renderDbTheme(
   template: { theme_html: string | null; theme_css: string | null },
   data: DbThemeData,
 ): string {
@@ -82,7 +82,7 @@ function renderDbTheme(
   return `<style>${template.theme_css ?? ''}</style>${html}`;
 }
 
-export function DbThemeViewer({ data }: { data: DbThemeData }) {
+export function DbThemeViewer({ data, onHtmlReady }: { data: DbThemeData; onHtmlReady?: (html: string | null) => void }) {
   const [html, setHtml] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -101,8 +101,10 @@ export function DbThemeViewer({ data }: { data: DbThemeData }) {
       .maybeSingle()
       .then(({ data: row }) => {
         if (cancelled) return;
-        setHtml(row?.theme_html ? renderDbTheme(row, data) : null);
+        const rendered = row?.theme_html ? renderDbTheme(row, data) : null;
+        setHtml(rendered);
         setLoaded(true);
+        onHtmlReady?.(rendered);
       });
     return () => {
       cancelled = true;

@@ -61,8 +61,10 @@ export function confirmSaveAnyway(onConfirm: () => void): void {
   ]);
 }
 
-export async function shareProfilePdf(profile: SharedProfile): Promise<number | null> {
-  const html = buildProfileHtml(profile);
+export async function shareProfilePdf(profile: SharedProfile, themeHtml?: string | null): Promise<number | null> {
+  const html = themeHtml
+    ? `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">${themeHtml}</body></html>`
+    : buildProfileHtml(profile);
   const { uri } = await Print.printToFileAsync({ html });
   const info = await FileSystem.getInfoAsync(uri, { size: true });
   const sizeKb = info.exists && 'size' in info ? Math.round(info.size / 1024) : null;

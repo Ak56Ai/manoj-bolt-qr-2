@@ -16,6 +16,7 @@ import { formatCountdown } from './countdown';
 import { ShowQrFullScreen } from './ShowQrFullScreen';
 import * as Linking from 'expo-linking';
 import * as Sharing from 'expo-sharing';
+import { fetchOwnProfileForTheme } from '../viewer/profileData';
 
 type Level = 'contact' | 'short_bio' | 'full_resume';
 

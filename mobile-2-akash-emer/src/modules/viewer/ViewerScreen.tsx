@@ -35,6 +35,7 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<SharedProfile | null>(null);
+  const [themeHtml, setThemeHtml] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [toast, setToast] = useState('');
@@ -51,6 +52,7 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
         const data = kind === 'share' ? await fetchSharedProfile(value) : await fetchPublicProfile(value);
         if (cancelled) return;
         setProfile(data);
+        setThemeHtml(null);
         if (data) onLoadedRef.current?.(data);
       } catch {
         if (!cancelled) setFailed(true);
@@ -89,7 +91,7 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
     if (!profile) return;
     showToast('Building PDF…');
     try {
-      await shareProfilePdf(profile);
+      await shareProfilePdf(profile, themeHtml);
       setToast('');
     } catch {
       showToast('Could not create the PDF');
@@ -184,7 +186,7 @@ export function ViewerScreen({ kind, value, onScanAgain, onLoaded }: ViewerScree
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
         {profile.template_key ? (
-          <DbThemeViewer data={dbThemeData} />
+          <DbThemeViewer data={dbThemeData} onHtmlReady={setThemeHtml} />
         ) : (
           <>
           <Card style={{ gap: 8 }}>

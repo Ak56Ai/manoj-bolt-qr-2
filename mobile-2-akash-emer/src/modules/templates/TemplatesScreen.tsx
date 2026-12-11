@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 import { useTheme } from '../../core/theme';
 import { supabase } from '../../core/supabase';
 import { Body, Button, Card, Screen, Title, Toast, Loader } from '../../core/ui';
+import { renderDbTheme, type DbThemeData } from '../../core/ui/DbThemeViewer';
 
 interface CatalogTemplate {
   id: string;
@@ -12,6 +14,8 @@ interface CatalogTemplate {
   is_premium: boolean;
   price: number;
   category: string;
+  theme_html: string | null;
+  theme_css: string | null;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -21,6 +25,48 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CART_KEY = 'bioqr-cart-v1';
+
+const previewData: DbThemeData = {
+  templateKey: null,
+  profile: {
+    full_name: 'Alex Morgan',
+    father_name: 'Robert Morgan',
+    headline: 'Product designer · New York',
+    about: 'I make useful things feel simple.',
+    business_name: 'Independent creator',
+    website: 'alexmorgan.design',
+    city: 'New York',
+    country: 'USA',
+    address: '12 Crosby Street',
+    pin_code: '10012',
+    phone: '+1 212 555 0148',
+    email: 'alex@example.com',
+    date_of_birth: '1994-06-15',
+  },
+  socialLinks: [
+    { platform: 'LinkedIn', handle: 'alexmorgan' },
+    { platform: 'GitHub', handle: 'alexmorgan' },
+  ],
+  education: [
+    { level: 'Graduation', institution: 'Design Institute', field_of_study: 'Product Design', year_of_passing: 2020, grade_or_percentage: 'A' },
+  ],
+  experience: [
+    { company: 'Northstar Studio', role: 'Product designer', location: 'New York', start_date: '2021-01-01', is_current: true, description: 'Making complex products feel clear.', highlights: ['Led a team of 10 designers'] },
+  ],
+};
+
+function ThemePreview({ template }: { template: CatalogTemplate }) {
+  if (!template.theme_html) return null;
+  const html = renderDbTheme(template, previewData);
+  return (
+    <WebView
+      originWhitelist={['*']}
+      source={{ html }}
+      style={{ height: 220, backgroundColor: 'transparent' }}
+      scrollEnabled={false}
+    />
+  );
+}
 
 function isWeb(): boolean {
   return typeof localStorage !== 'undefined';
@@ -45,23 +91,55 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
   const t = useTheme();
   const [templates, setTemplates] = useState<CatalogTemplate[]>([]);
   const [cart, setCart] = useState<CatalogTemplate[]>(isWeb() ? loadCart() : []);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
 
   useEffect(() => {
-    supabase
-      .from('templates')
-      .select('id,key,name,description,is_premium,price,category')
-      .eq('is_active', true)
-      .order('category')
-      .order('is_premium')
-      .order('name')
-      .then(({ data, error }) => {
-        if (error) setToast('Could not load templates.');
-        else setTemplates((data ?? []) as CatalogTemplate[]);
-        setLoading(false);
-      });
+    let cancelled = false;
+    (async () => {
+      const [templateRes, profileRes] = await Promise.all([
+        supabase
+          .from('templates')
+          .select('id,key,name,description,is_premium,price,category,theme_html,theme_css')
+          .eq('is_active', true)
+          .order('category')
+          .order('is_premium')
+          .order('name'),
+        supabase.from('profiles').select('template_id').eq('user_id', (await supabase.auth.getUser()).data.user?.id ?? '').maybeSingle(),
+      ]);
+      if (cancelled) return;
+      if (templateRes.error) setToast('Could not load templates.');
+      else setTemplates((templateRes.data ?? []) as CatalogTemplate[]);
+      if (!profileRes.error && profileRes.data) setCurrentId(profileRes.data.template_id ?? null);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  async function useTemplate(template: CatalogTemplate) {
+    if (savingId) return;
+    setSavingId(template.id);
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData.user?.id;
+    if (!uid) {
+      setSavingId(null);
+      setToast('Please sign in to choose a design.');
+      return;
+    }
+    const { error } = await supabase.from('profiles').update({ template_id: template.id }).eq('user_id', uid);
+    setSavingId(null);
+    if (error) {
+      setToast('Could not select that design. Please try again.');
+    } else {
+      setCurrentId(template.id);
+      setToast(`${template.name} is now your design`);
+      setTimeout(() => setToast(''), 2200);
+    }
+  }
 
   function addToCart(template: CatalogTemplate) {
     if (cart.some((item) => item.id === template.id)) return;
@@ -87,9 +165,9 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      {toast ? <Toast message={toast} tone="success" /> : null}
-      <Title>Template catalog</Title>
-      <Body>Three free and three premium designs for every card type.</Body>
+      {toast ? <Toast message={toast} tone={toast.includes('Could not') || toast.includes('sign in') ? 'error' : 'success'} /> : null}
+      <Title>Templates</Title>
+      <Body>Live previews of the designs stored in your account. Pick one to use, or add premium designs to your cart.</Body>
 
       {grouped.map((group) => (
         <View key={group.category} style={{ marginTop: 18 }}>
@@ -97,31 +175,40 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
             {CATEGORY_LABELS[group.category] ?? group.category}
           </Text>
           {group.rows.map((template) => {
+            const isOwned = !template.is_premium;
             const inCart = cart.some((item) => item.id === template.id);
+            const active = template.id === currentId;
             return (
-              <Card key={template.id} style={{ marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: t.colors.text, fontWeight: '700', fontSize: 15 }}>
-                      {template.name}{template.is_premium ? ' · Premium' : ''}
+              <Card key={template.id} style={{ marginBottom: 14, overflow: 'hidden' }}>
+                <ThemePreview template={template} />
+                <View style={{ padding: 12, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ color: t.colors.text, fontWeight: '800', fontSize: 15, flex: 1 }}>
+                      {template.name}
                     </Text>
-                    <Text style={{ color: t.colors.textMuted, fontSize: 12, marginTop: 2 }}>{template.description}</Text>
-                    <Text style={{ color: t.colors.text, fontWeight: '700', fontSize: 13, marginTop: 4 }}>
-                      {template.is_premium ? `$${Number(template.price).toFixed(2)}` : 'Free'}
-                    </Text>
+                    {template.is_premium ? (
+                      <Text style={{ color: t.colors.text, fontWeight: '700', fontSize: 13 }}>
+                        ${Number(template.price).toFixed(2)}
+                      </Text>
+                    ) : (
+                      <Text style={{ color: t.colors.success ?? t.colors.textMuted, fontWeight: '700', fontSize: 12 }}>Free</Text>
+                    )}
                   </View>
-                  {!template.is_premium ? (
-                    <Text style={{ color: t.colors.textMuted, fontSize: 12, fontWeight: '700' }}>Yours</Text>
+                  {template.description ? (
+                    <Text style={{ color: t.colors.textMuted, fontSize: 12 }}>{template.description}</Text>
+                  ) : null}
+                  {active ? (
+                    <Text style={{ color: t.colors.text, fontWeight: '700', fontSize: 13 }}>Selected</Text>
+                  ) : isOwned ? (
+                    <Button
+                      label={savingId === template.id ? 'Saving…' : 'Use this design'}
+                      variant="primary"
+                      onPress={() => useTemplate(template)}
+                    />
                   ) : inCart ? (
-                    <Pressable accessibilityRole="button" onPress={() => removeFromCart(template.id)}
-                      style={{ borderRadius: 999, borderWidth: 1, borderColor: t.colors.border, paddingHorizontal: 12, paddingVertical: 7 }}>
-                      <Text style={{ color: t.colors.text, fontSize: 12, fontWeight: '700' }}>Remove</Text>
-                    </Pressable>
+                    <Button label="Remove from cart" variant="ghost" onPress={() => removeFromCart(template.id)} />
                   ) : (
-                    <Pressable accessibilityRole="button" onPress={() => addToCart(template)}
-                      style={{ borderRadius: 999, backgroundColor: t.isDark ? '#c9f03d' : '#0d0d0d', paddingHorizontal: 14, paddingVertical: 7 }}>
-                      <Text style={{ color: t.isDark ? '#0d0d0d' : '#c9f03d', fontSize: 12, fontWeight: '700' }}>Add</Text>
-                    </Pressable>
+                    <Button label="Add to cart" variant="dark" onPress={() => addToCart(template)} />
                   )}
                 </View>
               </Card>
