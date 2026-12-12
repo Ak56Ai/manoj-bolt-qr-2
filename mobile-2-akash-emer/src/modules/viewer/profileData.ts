@@ -79,7 +79,6 @@ export function visibleForLevel(profile: SharedProfile): SharedProfile {
       work_experience: profile.work_experience ?? [],
     };
   }
-  const shortBio = level === 'short_bio';
   return {
     level,
     template_key: profile.template_key,
@@ -87,9 +86,9 @@ export function visibleForLevel(profile: SharedProfile): SharedProfile {
     photo_url: profile.photo_url,
     phone: profile.phone,
     social_links: profile.social_links ?? [],
-    city: shortBio ? profile.city : null,
-    country: shortBio ? profile.country : null,
-    about: shortBio ? profile.about : null,
+    city: profile.city,
+    country: profile.country,
+    about: level === 'short_bio' ? profile.about : null,
     email: null,
     headline: null,
     address: null,
